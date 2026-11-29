@@ -21,7 +21,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mpsrouter
-  namespace: default
+  namespace: {{ .Release.Namespace }}
 spec:
   replicas: {{ .Values.mpsrouter.replicaCount }}
   selector:
@@ -61,4 +61,4 @@ spec:
           ports:
             - containerPort: 8003
               name: mpsrouter
-         
+

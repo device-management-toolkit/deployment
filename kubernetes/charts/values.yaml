@@ -12,15 +12,19 @@ images:
   webui: "intel/device-mgmt-toolkit-web-ui:latest"
   mpsrouter: "intel/device-mgmt-toolkit-mps-router:latest"
 mps:
-  commonName: 
+  commonName:
   replicaCount: 1
   logLevel: "silly"
   jwtExpiration: 1440
+  secretsPath: "secret/data/"
 ui:
   replicaCount: 1
+  mpsServer: ""
+  rpsServer: ""
 rps:
   replicaCount: 1
   logLevel: "silly"
+  secretsPath: "secret/data/"
 vault:
   injector:
     annotations:
@@ -33,7 +37,7 @@ vault:
       kuma.io/sidecar-injection: disabled
     enabled: true
     serviceType: "LoadBalancer"
-kong:  
+kong:
   podAnnotations:
       kuma.io/sidecar-injection: enabled
       kuma.io/gateway: enabled

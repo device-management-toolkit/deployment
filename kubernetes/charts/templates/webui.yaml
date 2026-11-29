@@ -7,14 +7,14 @@ kind: ConfigMap
 metadata:
   name: nginx-config-file
   labels:
-    app: nginx-conf 
+    app: nginx-conf
 data:
   nginx.conf: |
     server {
       listen 80 default_server;
       listen [::]:80 default_server;
       server_name _;
-  
+
       location / {
           root   /usr/share/nginx/html;
           index  index.html index.htm;
@@ -77,9 +77,9 @@ spec:
             subPath: nginx.conf
         env:
           - name: "MPS_SERVER"
-            value: "https://{{.Values.mps.commonName}}/mps"
+            value: {{ default (printf "https://%s/mps" .Values.mps.commonName) .Values.ui.mpsServer | quote }}
           - name: "RPS_SERVER"
-            value: "https://{{.Values.mps.commonName}}/rps"
+            value: {{ default (printf "https://%s/rps" .Values.mps.commonName) .Values.ui.rpsServer | quote }}
         ports:
         - containerPort: 80
           name: ui

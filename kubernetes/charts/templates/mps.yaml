@@ -25,7 +25,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mps
-  namespace: default
+  namespace: {{ .Release.Namespace }}
 spec:
   replicas: {{ .Values.mps.replicaCount }}
   selector:
@@ -41,6 +41,8 @@ spec:
       containers:
         - name: mps
           image: {{ .Values.images.mps }}
+          command: ["/bin/sh", "-c"]
+          args: ["node /mps/dist/index.js >>/tmp/mps.log 2>&1"]
           readinessProbe:
             httpGet:
               path: /api/v1/health
@@ -50,7 +52,7 @@ spec:
             failureThreshold: 3
           env:
             - name: "MPS_LOG_LEVEL"
-              value: "{{ .Values.mps.logLevel }}"   
+              value: "{{ .Values.mps.logLevel }}"
             - name: "MPS_COMMON_NAME"
               value: "{{ .Values.mps.commonName }}"
             - name: "MPS_CONNECTION_STRING"
@@ -61,7 +63,7 @@ spec:
             - name: "MPS_VAULT_ADDRESS"
               value: "http://{{ .Release.Name }}-vault:8200"
             - name: "MPS_SECRETS_PATH"
-              value: 'kv/data/'
+              value: {{ .Values.mps.secretsPath | quote }}
             - name: "MPS_PORT"
               value: '4433'
             - name: "MPS_INSTANCE_NAME"

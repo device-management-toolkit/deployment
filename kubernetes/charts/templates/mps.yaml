@@ -70,6 +70,8 @@ spec:
                   fieldPath: status.podIP
             - name: "MPS_JWT_EXPIRATION"
               value: "{{ .Values.mps.jwtExpiration }}"
+            - name: "MPS_POWER_STATE_CACHE_ENABLED"
+              value: "{{ .Values.mps.powerStateCacheEnabled | default false }}"
             - name: "MPS_JWT_SECRET"
               valueFrom:
                 secretKeyRef:

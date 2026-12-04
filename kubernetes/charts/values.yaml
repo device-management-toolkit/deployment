@@ -16,6 +16,7 @@ mps:
   replicaCount: 1
   logLevel: "silly"
   jwtExpiration: 1440
+  powerStateCacheEnabled: false
 ui:
   replicaCount: 1
 rps:

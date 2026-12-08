@@ -90,7 +90,7 @@ services:
       - openamtnetwork
   db:
     restart: always
-    image: postgres:18
+    image: postgres:19
     build:
       context: ./pg
       dockerfile: ./Dockerfile

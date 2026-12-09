@@ -308,7 +308,7 @@
           {
             "name": "db",
             "properties": {
-              "image": "postgres:18",
+              "image": "postgres:19",
               "ports": [
                 {
                   "port": 5432

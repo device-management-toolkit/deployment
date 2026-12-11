@@ -82,7 +82,7 @@ done
 For a temporary routing test, update a test device's `mpsInstance` to one of the printed Console container IPs (replace the example values):
 
 ```bash
-docker compose exec -T db sh -c 'exec psql -U "$POSTGRES_USER" -d rpsdb "$@"' sh \
+docker compose exec -T db sh -c 'exec psql -U "$POSTGRES_USER" -d consoledb "$@"' sh \
   -c "UPDATE devices SET mpsinstance='CONSOLE_IP' WHERE guid='DEVICE_GUID';"
 curl -k -H "Authorization: Bearer JWT" \
   "https://${MPS_COMMON_NAME}/api/v1/devices/DEVICE_GUID"

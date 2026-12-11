@@ -8,7 +8,7 @@ _transform: true
 
 services:
 # Console REST via MPS-Router for device-instance routing
-- name: console
+- name: mpsrouter
   host: mpsrouter
   port: 8003
   protocol: http

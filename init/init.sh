@@ -70,7 +70,7 @@ fi
 # Existing Keycloak installs keep their generated signing key; update only this upstream.
 if [ -f "$KONG_CONFIG_PATH" ]; then
   awk '
-    /^- name: mpsrouter$/ { mpsrouter_service = 1; print; next }
+    /^- name: (console|mpsrouter)$/ { mpsrouter_service = 1; sub(/^- name: console$/, "- name: mpsrouter"); print; next }
     /^- name:/ { mpsrouter_service = 0 }
     mpsrouter_service && /^  host:/ { sub(/host:.*/, "host: mpsrouter") }
     mpsrouter_service && /^  port:/ { sub(/port:.*/, "port: 8003") }

@@ -92,7 +92,7 @@ if ([string]::IsNullOrEmpty($mode)) {
 
 $rpsProfile = switch ($mode) {
   'console' { '' }
-  { $_ -in 'console-rps', 'console-rps-vault' } { 'rps' }
+  'console-rps' { 'rps' }
   default {
     Write-Host "[bootstrap] unknown DEPLOYMENT_MODE '$mode', defaulting to console"
     Set-Kv 'DEPLOYMENT_MODE' 'console'

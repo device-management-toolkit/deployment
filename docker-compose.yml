@@ -74,8 +74,14 @@ services:
       timeout: 12s
       retries: 3
       test: ["CMD", "node", "rps/dist/Healthcheck.js"]
+    depends_on:
+      console:
+        condition: service_healthy
     environment:
-      RPS_MPS_SERVER: http://console:8181
+      # Console mode: RPS reads Console's database and the encryption key
+      # Console keeps in Vault. It calls neither MPS nor Console's API and
+      # serves no admin REST API.
+      RPS_CONSOLE_MODE: "true"
       RPS_SECRETS_PATH: ${SECRETS_PATH}
       RPS_VAULT_TOKEN: ${VAULT_TOKEN}
       RPS_VAULT_ADDRESS: ${VAULT_ADDRESS}

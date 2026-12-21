@@ -36,6 +36,10 @@ services:
       MPS_COMMON_NAME: ${MPS_COMMON_NAME}
       CONSOLE_USER_NAME: ${CONSOLE_USER_NAME:-standalone}
       KEYCLOAK_DIRECT_ACCESS_GRANTS: ${KEYCLOAK_DIRECT_ACCESS_GRANTS:-false}
+      TENANCY_ENABLED: ${TENANCY_ENABLED:-false}
+      TENANCY_DEMO_USERS: ${TENANCY_DEMO_USERS:-false}
+      TENANT_CLAIM: ${TENANT_CLAIM:-tenantid}
+      CONSOLE_USER_TENANT: ${CONSOLE_USER_TENANT:-}
       CONSOLE_USER_PASSWORD: ${CONSOLE_USER_PASSWORD}
     volumes:
       - ./generated:/generated
@@ -82,5 +86,7 @@ services:
     command: ["kong", "docker-start"]
     environment:
       - KONG_DECLARATIVE_CONFIG=/home/kong/kong.yml
+      # The tenant plugin (post-function) decodes the verified token's payload with cjson, which the sandbox blocks by default.
+      - KONG_UNTRUSTED_LUA_SANDBOX_REQUIRES=cjson.safe
     volumes:
       - ./generated/kong/kong.yaml:/home/kong/kong.yml:ro

@@ -49,12 +49,18 @@ if [ ! -f "$REALM_EXPORT_PATH" ] || [ ! -f "$KONG_CONFIG_PATH" ]; then
 
   PASS=${CONSOLE_USER_PASSWORD:-}
   USER_NAME=${CONSOLE_USER_NAME:-standalone}
+  # Only the literal "true" turns the password grant on; anything else leaves it off.
+  case "${KEYCLOAK_DIRECT_ACCESS_GRANTS:-false}" in
+    true) DIRECT_GRANTS=true ;;
+    *)    DIRECT_GRANTS=false ;;
+  esac
   [ -z "$PASS" ] && echo "[init] WARNING: CONSOLE_USER_PASSWORD is empty; run scripts/bootstrap-env.sh or set it in .env"
 
-  awk -v priv="$PRIV" -v cert="$CERT" -v host="$HOST" -v pass="$PASS" -v user="$USER_NAME" '
+  awk -v priv="$PRIV" -v cert="$CERT" -v host="$HOST" -v pass="$PASS" -v user="$USER_NAME" -v grants="$DIRECT_GRANTS" '
     { gsub(/__SIGNING_PRIVATE_KEY__/, priv);
       gsub(/__SIGNING_CERTIFICATE__/, cert);
       gsub(/__CONSOLE_USER_NAME__/, user);
+      gsub(/__KEYCLOAK_DIRECT_ACCESS_GRANTS__/, grants);
       gsub(/__CONSOLE_USER_PASSWORD__/, pass);
       gsub(/__MPS_COMMON_NAME__/, host);
       print }

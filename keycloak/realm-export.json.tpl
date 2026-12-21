@@ -17,7 +17,7 @@
       "publicClient": true,
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
-      "directAccessGrantsEnabled": false,
+      "directAccessGrantsEnabled": __KEYCLOAK_DIRECT_ACCESS_GRANTS__,
       "serviceAccountsEnabled": false,
       "redirectUris": [
         "https://__MPS_COMMON_NAME__/*",

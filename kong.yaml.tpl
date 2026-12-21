@@ -19,6 +19,12 @@ services:
     strip_path: false
     paths:
     - /api/v1/authorize
+  # Longer than the login route's /api/v1/authorize, so the redirection token request is not
+  # handled as a login: it needs the verified token and the tenant like any other API call.
+  - name: console-redirection-route
+    strip_path: false
+    paths:
+    - /api/v1/authorize/redirection
   - name: console-api-route
     strip_path: false
     paths:
@@ -113,11 +119,16 @@ plugins:
     claims_to_verify:
     - exp
 - name: jwt
-  route: console-relay-route
+  route: console-redirection-route
   config:
     key_claim_name: iss
     claims_to_verify:
     - exp
+# No jwt plugin on console-relay-route: a browser cannot set an Authorization header on a WebSocket, so
+# the UI sends the redirection token as the WebSocket subprotocol. Console issues that token only after
+# the tenant-checked device lookup and verifies it itself (signature, expiry, device GUID).
+
+__TENANT_PLUGINS__
 
 consumers:
   - username: keycloak

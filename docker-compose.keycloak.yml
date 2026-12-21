@@ -34,6 +34,7 @@ services:
     build: ./init
     environment:
       MPS_COMMON_NAME: ${MPS_COMMON_NAME}
+      CONSOLE_USER_NAME: ${CONSOLE_USER_NAME:-standalone}
       CONSOLE_USER_PASSWORD: ${CONSOLE_USER_PASSWORD}
     volumes:
       - ./generated:/generated

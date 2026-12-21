@@ -30,8 +30,8 @@ services:
       HTTP_ALLOWED_ORIGINS: https://${MPS_COMMON_NAME}
       LOG_LEVEL: ${LOG_LEVEL}
       APP_DISABLE_CIRA: "false"
-      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,::1},vault"
-      no_proxy: "${no_proxy:-localhost,127.0.0.1,::1},vault"
+      NO_PROXY: "${NO_PROXY:-localhost,127.0.0.1,::1},vault,${MPS_COMMON_NAME}"
+      no_proxy: "${no_proxy:-localhost,127.0.0.1,::1},vault,${MPS_COMMON_NAME}"
     healthcheck:
       test: ["CMD", "/app", "--health"]
       interval: 12s

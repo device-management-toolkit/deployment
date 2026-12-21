@@ -47,7 +47,7 @@
   ],
   "users": [
     {
-      "username": "standalone",
+      "username": "__CONSOLE_USER_NAME__",
       "enabled": true,
       "emailVerified": true,
       "credentials": [

@@ -119,6 +119,8 @@ plugins:
     claims_to_verify:
     - exp
 
+__TENANT_PLUGINS__
+
 consumers:
   - username: keycloak
 jwt_secrets:

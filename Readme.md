@@ -89,6 +89,32 @@ Two distinct logins, two different realms — don't mix them up:
 
 The `admin` user only exists in the `master` realm. Using it on the app's login screen will fail — the app sends you to the `console` realm, which only contains the user named by `CONSOLE_USER_NAME` (default `standalone`). If you set `CONSOLE_USER_NAME=admin`, that is a separate user in the `console` realm and does not use the Keycloak admin password.
 
+### RPC-Go with Keycloak (reference only)
+
+RPC-Go cannot sign in through a browser, and Console's own login always rejects credentials when Keycloak is enabled, so RPC-Go needs a Keycloak access token. One way to get one is the OAuth password grant, which is off by default. The steps below are for reference only, not a recommended production setup.
+
+1. Set `KEYCLOAK_DIRECT_ACCESS_GRANTS=true` in `.env`.
+2. Apply it. The realm is generated once, so remove the generated Keycloak and Kong files, run `make up-keycloak`, then recreate the services:
+
+   ```bash
+   docker run --rm -v "$PWD/generated:/g" alpine sh -c 'rm -rf /g/keycloak /g/kong'
+   make up-keycloak
+   docker compose -f docker-compose.yml -f docker-compose.keycloak.yml up -d --force-recreate keycloak kong
+   ```
+
+3. Sign in to the app once in a browser as the `CONSOLE_USER_NAME` user and complete the profile Keycloak asks for (email, first name, last name). Keycloak 26 refuses a password grant for an account without it. Repeat this step after each realm import.
+4. Request a token and give it to RPC-Go in `AUTH_TOKEN`:
+
+   ```bash
+   TOKEN=$(curl -sk -d grant_type=password -d client_id=device-management-toolkit \
+     --data-urlencode "username=<CONSOLE_USER_NAME>" --data-urlencode "password=<CONSOLE_USER_PASSWORD>" \
+     https://<MPS_COMMON_NAME>:8443/realms/console/protocol/openid-connect/token | jq -r .access_token)
+   AUTH_TOKEN="$TOKEN" sudo --preserve-env=AUTH_TOKEN rpc activate \
+     --url "https://<MPS_COMMON_NAME>/api/v1/admin/profiles/export/<profile>?domainName=<domain>" -n --skip-amt-cert-check
+   ```
+
+Tokens last about an hour. Set the value back to `false` when you no longer need it: the password grant lets any client that knows a user's password obtain a token.
+
 Keycloak mode serves **two** self-signed certs — accept **both**, or login will hang:
 
 1. `https://<MPS_COMMON_NAME>:8443/` — Keycloak. Login redirects here and the SPA makes silent token fetches to it; until the cert is accepted those fail and the page appears to stall. `make up-keycloak` opens this URL first for that reason.

@@ -8,7 +8,7 @@
 
 ## 📌 Version Information
 
-**This branch contains v3 (in development).** 
+**This branch contains v3 (in development).**
 
 - **Using v2?** See the [`v2`](../../tree/v2) branch for all v2 maintenance and updates. v2 receives security updates, critical fixes, and minor improvements while v3 is being built.
 - **v3 Status:** The replacement for the historical MPS+RPS split. Not yet ready for production.
@@ -114,6 +114,48 @@ Keycloak mode serves **two** self-signed certs — accept **both**, or login wil
 2. `https://<MPS_COMMON_NAME>/` — the app, via Kong.
 
 Each cert is unique per clone. Console's server-side OIDC discovery skips TLS verification (`AUTH_TLS_SKIP_VERIFY=true`) so it doesn't need the cert trusted; the browser still does. Don't reuse this skip-verify behavior in production.
+
+### Multi-tenancy (Keycloak mode)
+
+With `make up-keycloak` you can host several tenants on one deployment. Each user's tenant is declared in Keycloak and carried as a claim in the signed access token. Kong verifies the token, removes any `x-tenant-id` header the client sent, and sets `x-tenant-id` from the claim before the request reaches Console. A client cannot choose its own tenant. Console keeps reading `x-tenant-id` as before, so it must only be reachable through Kong (its ports are not published to the host).
+
+**Settings in `.env`** (all off or default unless you change them):
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `TENANCY_ENABLED` | `false` | `true` turns on the Kong tenant logic. A token without a valid tenant claim is then rejected with 403. With `false`, Kong leaves the header alone, as before. |
+| `TENANT_CLAIM` | `tenantid` | Name of the access token claim that carries the tenant. Letters, digits, `_` and `-`. |
+| `CONSOLE_USER_TENANT` | empty | Tenant for the main app user (`CONSOLE_USER_NAME`). Set it so that user keeps working when `TENANCY_ENABLED=true`, otherwise Kong rejects its requests. |
+| `TENANCY_DEMO_USERS` | `false` | `true` adds two demo users, `tenant-a-user` and `tenant-b-user`, with the `CONSOLE_USER_PASSWORD` password. |
+
+These are rendered into `generated/`, so apply a change the same way as the other realm settings: remove the generated Keycloak and Kong files, run `make up-keycloak`, then recreate the services.
+
+> **Destructive for Keycloak data.** The Keycloak service keeps no data volume, so recreating it discards everything that was created in the Keycloak admin console, including users you added and their `tenant_id` attributes. Only the users in the generated realm (the main app user and, with `TENANCY_DEMO_USERS=true`, the two demo users) come back. Create the other tenant users again afterwards. The database and Vault are not affected.
+
+```bash
+docker run --rm -v "$PWD/generated:/g" alpine sh -c 'rm -rf /g/keycloak /g/kong'
+make up-keycloak
+docker compose -f docker-compose.yml -f docker-compose.keycloak.yml up -d --force-recreate keycloak kong
+```
+
+**Declaring the tenant in Keycloak** (done for you in the generated realm):
+
+1. Give each user a `tenant_id` attribute. Use letters, digits, `_` and `-`, up to 64 characters, starting with a letter or digit. Only an administrator can set it. The realm declares the attribute in its user profile so that Keycloak keeps it.
+2. The client `device-management-toolkit` has a mapper named `tenant-claim` that copies the attribute into the **access token** under the claim named by `TENANT_CLAIM`.
+3. Check by decoding an access token: it shows the claim next to `iss` and `aud`.
+
+To add a tenant, create users in the `console` realm and set their `tenant_id` attribute.
+
+**Try it** with `TENANCY_ENABLED=true` and `TENANCY_DEMO_USERS=true`. The two demo users can request a token with the password grant (see the RPC-Go section for the request and for `KEYCLOAK_DIRECT_ACCESS_GRANTS`):
+- A request with `tenant-a-user`'s token creates and lists data only for `tenant-a`. `tenant-b-user` sees none of it, and the same name can exist in both tenants.
+- Sending `x-tenant-id: tenant-b` with `tenant-a-user`'s token changes nothing. Kong replaces the header.
+- A token without the claim, such as the main app user's, gets `403 {"message":"tenant claim missing or invalid"}`.
+
+Data created before tenant mode is on has an empty tenant and is not visible to tenant users.
+
+**KVM, SOL and IDER (redirection).** These need two requests, and Kong treats them differently from the rest of the API:
+- `/api/v1/authorize/redirection/<guid>` returns the short-lived redirection token. It goes through the same route as the rest of the API (`/api`), so it verifies the Keycloak token and sets the tenant like any other call, and a user can only get a token for a device in their own tenant. The login route matches only the exact public endpoints `/api/v1/authorize` and `/api/v1/authorize/logout`, so no other path under `/api/v1/authorize`, including an encoded one such as `/api/v1/authorize%2Fredirection/<guid>`, can reach Console without a tenant.
+- `/relay/webrelay.ashx` is the WebSocket relay. A browser cannot send an `Authorization` header on a WebSocket, so the UI sends the redirection token as the WebSocket subprotocol and Kong does not run the JWT check on this route. Console verifies that token itself (signature, expiry and device GUID). Kong still removes any client `x-tenant-id` header.
 
 ### Cloud deployment (Azure)
 

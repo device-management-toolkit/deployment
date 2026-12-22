@@ -15,10 +15,15 @@ services:
   tags:
   - console
   routes:
+  # Only the public login and logout endpoints. Everything else under /api/v1/authorize, such as the
+  # redirection token request, falls through to console-api-route and is verified and tenant-scoped.
+  # A prefix path here would also catch an encoded path like /api/v1/authorize%2Fredirection/<guid>,
+  # which Kong does not decode but Console does.
   - name: console-login-route
     strip_path: false
     paths:
-    - /api/v1/authorize
+    - ~/api/v1/authorize/?$
+    - ~/api/v1/authorize/logout/?$
   - name: console-api-route
     strip_path: false
     paths:
@@ -112,12 +117,11 @@ plugins:
     key_claim_name: iss
     claims_to_verify:
     - exp
-- name: jwt
-  route: console-relay-route
-  config:
-    key_claim_name: iss
-    claims_to_verify:
-    - exp
+# No jwt plugin on console-relay-route: a browser cannot set an Authorization header on a WebSocket, so
+# the UI sends the redirection token as the WebSocket subprotocol. Console issues that token only after
+# the tenant-checked device lookup and verifies it itself (signature, expiry, device GUID).
+
+__TENANT_PLUGINS__
 
 consumers:
   - username: keycloak

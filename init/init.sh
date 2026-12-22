@@ -128,7 +128,7 @@ end
 kong.service.request.set_header("x-tenant-id", tenant)
 LUA
     echo 'kong.service.request.clear_header("x-tenant-id")' > /tmp/tenant-clear.lua
-    for r in console-api-route console-redirection-route; do
+    for r in console-api-route; do
       { printf '%s\n' "- name: post-function" "  route: $r" "  config:" "    access:" "    - |"; sed 's/^/      /' /tmp/tenant-set.lua; } >> /tmp/tenant-plugins.yaml
     done
     for r in console-login-route console-health-route console-version-route console-relay-route; do

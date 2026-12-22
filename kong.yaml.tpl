@@ -15,16 +15,15 @@ services:
   tags:
   - console
   routes:
+  # Only the public login and logout endpoints. Everything else under /api/v1/authorize, such as the
+  # redirection token request, falls through to console-api-route and is verified and tenant-scoped.
+  # A prefix path here would also catch an encoded path like /api/v1/authorize%2Fredirection/<guid>,
+  # which Kong does not decode but Console does.
   - name: console-login-route
     strip_path: false
     paths:
-    - /api/v1/authorize
-  # Longer than the login route's /api/v1/authorize, so the redirection token request is not
-  # handled as a login: it needs the verified token and the tenant like any other API call.
-  - name: console-redirection-route
-    strip_path: false
-    paths:
-    - /api/v1/authorize/redirection
+    - ~/api/v1/authorize/?$
+    - ~/api/v1/authorize/logout/?$
   - name: console-api-route
     strip_path: false
     paths:
@@ -114,12 +113,6 @@ plugins:
 
 - name: jwt
   route: console-api-route
-  config:
-    key_claim_name: iss
-    claims_to_verify:
-    - exp
-- name: jwt
-  route: console-redirection-route
   config:
     key_claim_name: iss
     claims_to_verify:

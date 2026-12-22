@@ -128,7 +128,9 @@ With `make up-keycloak` you can host several tenants on one deployment. Each use
 | `CONSOLE_USER_TENANT` | empty | Tenant for the main app user (`CONSOLE_USER_NAME`). Set it so that user keeps working when `TENANCY_ENABLED=true`, otherwise Kong rejects its requests. |
 | `TENANCY_DEMO_USERS` | `false` | `true` adds two demo users, `tenant-a-user` and `tenant-b-user`, with the `CONSOLE_USER_PASSWORD` password. |
 
-These are rendered into `generated/`, so apply a change the same way as the other realm settings: remove the generated Keycloak and Kong files, run `make up-keycloak`, then recreate the services:
+These are rendered into `generated/`, so apply a change the same way as the other realm settings: remove the generated Keycloak and Kong files, run `make up-keycloak`, then recreate the services.
+
+> **Destructive for Keycloak data.** The Keycloak service keeps no data volume, so recreating it discards everything that was created in the Keycloak admin console, including users you added and their `tenant_id` attributes. Only the users in the generated realm (the main app user and, with `TENANCY_DEMO_USERS=true`, the two demo users) come back. Create the other tenant users again afterwards. The database and Vault are not affected.
 
 ```bash
 docker run --rm -v "$PWD/generated:/g" alpine sh -c 'rm -rf /g/keycloak /g/kong'
@@ -151,8 +153,8 @@ To add a tenant, create users in the `console` realm and set their `tenant_id` a
 
 Data created before tenant mode is on has an empty tenant and is not visible to tenant users.
 
-**KVM, SOL and IDER (redirection).** These use two Kong routes that are handled differently from the rest of the API:
-- `/api/v1/authorize/redirection/<guid>` returns the short-lived redirection token. It has its own route because the login route (`/api/v1/authorize`) is a longer match than `/api` and would otherwise catch it. It verifies the Keycloak token and sets the tenant like any other API call, so a user can only get a token for a device in their own tenant.
+**KVM, SOL and IDER (redirection).** These need two requests, and Kong treats them differently from the rest of the API:
+- `/api/v1/authorize/redirection/<guid>` returns the short-lived redirection token. It goes through the same route as the rest of the API (`/api`), so it verifies the Keycloak token and sets the tenant like any other call, and a user can only get a token for a device in their own tenant. The login route matches only the exact public endpoints `/api/v1/authorize` and `/api/v1/authorize/logout`, so no other path under `/api/v1/authorize`, including an encoded one such as `/api/v1/authorize%2Fredirection/<guid>`, can reach Console without a tenant.
 - `/relay/webrelay.ashx` is the WebSocket relay. A browser cannot send an `Authorization` header on a WebSocket, so the UI sends the redirection token as the WebSocket subprotocol and Kong does not run the JWT check on this route. Console verifies that token itself (signature, expiry and device GUID). Kong still removes any client `x-tenant-id` header.
 
 ### Cloud deployment (Azure)

@@ -112,12 +112,9 @@ plugins:
     key_claim_name: iss
     claims_to_verify:
     - exp
-- name: jwt
-  route: console-relay-route
-  config:
-    key_claim_name: iss
-    claims_to_verify:
-    - exp
+# No jwt plugin on console-relay-route: a browser cannot set an Authorization header on a WebSocket, so
+# the UI sends the redirection token as the WebSocket subprotocol. Console issues that token and verifies
+# it itself (signature, expiry, device GUID), and it is signed by Console, not Keycloak.
 
 consumers:
   - username: keycloak

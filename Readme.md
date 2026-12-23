@@ -77,10 +77,10 @@ Two distinct logins, two different realms — don't mix them up:
 
 | Where | URL | Realm | Credentials |
 | --- | --- | --- | --- |
-| **Console / sample-web-ui** (the app) | `https://<MPS_COMMON_NAME>/` | `console` | `standalone` / value of `CONSOLE_USER_PASSWORD` in `.env` |
+| **Console / sample-web-ui** (the app) | `https://<MPS_COMMON_NAME>/` | `console` | value of `CONSOLE_USER_NAME` in `.env` (default `standalone`) / value of `CONSOLE_USER_PASSWORD` |
 | **Keycloak admin console** | `https://<MPS_COMMON_NAME>:8443/admin/` | `master` | `admin` / value of `KEYCLOAK_ADMIN_PASSWORD` in `.env` |
 
-The `admin` user only exists in the `master` realm. Using it on the app's login screen will fail — the app sends you to the `console` realm, which only contains the `standalone` user.
+The `admin` user only exists in the `master` realm. Using it on the app's login screen will fail — the app sends you to the `console` realm, which only contains the user named by `CONSOLE_USER_NAME` (default `standalone`). If you set `CONSOLE_USER_NAME=admin`, that is a separate user in the `console` realm and does not use the Keycloak admin password.
 
 Keycloak mode serves **two** self-signed certs — accept **both**, or login will hang:
 

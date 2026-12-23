@@ -48,11 +48,13 @@ if [ ! -f "$REALM_EXPORT_PATH" ] || [ ! -f "$KONG_CONFIG_PATH" ]; then
   PUB_INDENTED=$(openssl x509 -in /tmp/sign.crt -pubkey -noout | sed 's/^/      /')
 
   PASS=${CONSOLE_USER_PASSWORD:-}
+  USER_NAME=${CONSOLE_USER_NAME:-standalone}
   [ -z "$PASS" ] && echo "[init] WARNING: CONSOLE_USER_PASSWORD is empty; run scripts/bootstrap-env.sh or set it in .env"
 
-  awk -v priv="$PRIV" -v cert="$CERT" -v host="$HOST" -v pass="$PASS" '
+  awk -v priv="$PRIV" -v cert="$CERT" -v host="$HOST" -v pass="$PASS" -v user="$USER_NAME" '
     { gsub(/__SIGNING_PRIVATE_KEY__/, priv);
       gsub(/__SIGNING_CERTIFICATE__/, cert);
+      gsub(/__CONSOLE_USER_NAME__/, user);
       gsub(/__CONSOLE_USER_PASSWORD__/, pass);
       gsub(/__MPS_COMMON_NAME__/, host);
       print }

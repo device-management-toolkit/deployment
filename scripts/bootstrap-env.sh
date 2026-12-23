@@ -115,7 +115,7 @@ fi
 
 case "$mode" in
   console) profile="" ;;
-  console-rps|console-rps-vault) profile="rps" ;;
+  console-rps) profile="rps" ;;
   *)
     echo "[bootstrap] unknown DEPLOYMENT_MODE '$mode', defaulting to console" >&2
     set_kv DEPLOYMENT_MODE console

@@ -42,27 +42,29 @@ spec:
                 name: webui
                 port:
                   number: 80
+{{- if .Values.rps.enabled }}
           - path: /activate
             pathType: Prefix
             backend:
               service:
                 name: rps
-                port: 
+                port:
                   number: 8080
           - path: /deactivate
             pathType: Prefix
             backend:
               service:
                 name: rps
-                port: 
+                port:
                   number: 8080
           - path: /maintenance
             pathType: Prefix
             backend:
               service:
                 name: rps
-                port: 
+                port:
                   number: 8080
+{{- end }}
 ---
 apiVersion: networking.k8s.io/v1
 kind: Ingress
@@ -126,6 +128,7 @@ config:
     uri: "/relay/$(uri_captures[1])"
 plugin: request-transformer
 ---
+{{- if .Values.rps.enabled }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -147,6 +150,7 @@ spec:
                 port:
                   number: 8081
 ---
+{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

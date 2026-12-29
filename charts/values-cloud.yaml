@@ -1,7 +1,8 @@
-#/*********************************************************************
+# /*********************************************************************
 # Copyright (c) Intel Corporation 2020
 # SPDX-License-Identifier: Apache-2.0
-#**********************************************************************/
+# *********************************************************************/
+---
 # Cloud overlay: headless Console + sample-web-ui + kong + mps-router.
 # Use: helm install console ./charts -f ./charts/values-cloud.yaml
 
@@ -16,7 +17,10 @@ mpsrouter:
 
 kong:
   enabled: true
+  proxy:
+    type: "LoadBalancer"
 
 vault:
   ui:
+    enabled: true
     serviceType: "LoadBalancer"

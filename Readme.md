@@ -102,21 +102,102 @@ az deployment group create --resource-group dmt-console --template-file azureDep
 
 > ARM template retained for compatibility. Migration to Bicep is planned.
 
-### Cloud Kubernetes (AKS, GKE, EKS)
+### Kubernetes chart
+
+The base chart is distribution-neutral. Set `console.commonName` for every
+installation. When the WebUI is enabled, set `gateway.publicUrl` to its
+browser-facing URL; otherwise the WebUI uses `https://<console.commonName>`.
+
+Before installing, copy `charts/secrets.yaml`, replace every placeholder, and
+apply it in the release namespace. The chart does not create production
+credentials. It expects:
+
+- `console`: `connectionString`, `encryptionKey`
+- `mpsweb`: `user`, `password` for stable Console admin credentials
+- `vault`: `vaultKey`
+- `device-mgmt-toolkit-admin-jwt`: JWT credential
+- `device-mgmt-toolkit-admin-acl`: Kong ACL credential
+- `rps`: `connectionString` when RPS is enabled
+- `mpsrouter`: `connectionString` when MPS-Router is enabled
+
+Console, RPS, WebUI, and MPS-Router default to `ClusterIP`. Each supports
+`ClusterIP`, `NodePort`, or `LoadBalancer` through its `service.type` value.
+Kong remains the supported ingress class. Vault, Vault UI, and the externally
+supplied database are internal by default; the base chart exposes no database
+Service.
+
+For a private registry, create an image pull secret and configure it with
+`--set imagePullSecrets[0].name=<secret-name>`. The base chart does not require
+or reference a pull secret by default.
+
+#### Cloud overlay
 
 ```bash
-helm install console ./charts -f ./charts/values-cloud.yaml
+kubectl create namespace dmt-chart-test
+kubectl -n dmt-chart-test apply -f /path/to/completed-secrets.yaml
+
+helm install console ./charts \
+  --namespace dmt-chart-test \
+  -f ./charts/values-cloud.yaml \
+  --set console.commonName=console.example.test \
+  --set gateway.publicUrl=https://console.example.test \
+  --wait --timeout 5m
 ```
 
-Enables headless Console + sample-web-ui + kong API gateway + mps-router.
-
-### On-premises Kubernetes
+This supported overlay enables headless Console, WebUI, RPS, MPS-Router, and
+Kong. It explicitly sets the Kong proxy and Vault UI to `LoadBalancer`. On a
+cluster without cloud load balancing, override both as `ClusterIP`:
 
 ```bash
-helm install console ./charts -f ./charts/values-onprem.yaml
+--set kong.proxy.type=ClusterIP \
+--set vault.ui.serviceType=ClusterIP
 ```
 
-Console with built-in UI; no kong, no sample-web-ui, no mps-router.
+#### On-premises overlay
+
+```bash
+helm install console ./charts \
+  --namespace dmt-chart-test \
+  -f ./charts/values-onprem.yaml \
+  --set console.commonName=console.example.test
+```
+
+This supported overlay keeps Console and RPS internal and disables WebUI,
+MPS-Router, and Kong. Neither overlay selects a cloud provider or Kubernetes
+distribution.
+
+#### Chart validation
+
+```bash
+helm lint ./charts
+
+helm template console ./charts \
+  --namespace dmt-chart-test \
+  -f ./charts/values-cloud.yaml \
+  --set console.commonName=console.example.test \
+  --set gateway.publicUrl=https://console.example.test
+
+helm template console ./charts \
+  --namespace dmt-chart-test \
+  -f ./charts/values-onprem.yaml \
+  --set console.commonName=console.example.test
+```
+
+The WebUI uses `gateway.publicUrl` when set and otherwise falls back to
+`https://<console.commonName>`.
+
+Console, RPS, MPS-Router, and WebUI define startup, readiness, and liveness
+probes. After installation, verify workload and Service state with:
+
+```bash
+kubectl -n dmt-chart-test get pods
+kubectl -n dmt-chart-test get services
+```
+
+For kind or k3d, no host port mappings are required when using
+`kubectl port-forward` to access Kong, Console, or the other internal Services.
+Record environment-specific versions and test results in the pull request or
+issue validation evidence rather than in this operator guide.
 
 ### On-premises native (macOS, Linux, Windows)
 

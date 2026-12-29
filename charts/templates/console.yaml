@@ -9,16 +9,22 @@ metadata:
   labels:
     app: console
   name: console
+  namespace: {{ .Release.Namespace }}
+{{- with .Values.console.service.annotations }}
+  annotations:
+{{ toYaml . | indent 4 }}
+{{- end }}
 spec:
+  type: {{ .Values.console.service.type }}
   ports:
   - port: 4433
     name: cira
     protocol: TCP
     targetPort: 4433
-  - port: 3000
+  - port: 8181
     name: webapi
     protocol: TCP
-    targetPort: 3000
+    targetPort: 8181
   selector:
     app: console
 ---
@@ -26,7 +32,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: console
-  namespace: default
+  namespace: {{ .Release.Namespace }}
 spec:
   replicas: {{ .Values.console.replicaCount }}
   selector:
@@ -34,70 +40,105 @@ spec:
       app: console
   template:
     metadata:
+{{- with .Values.console.podAnnotations }}
+      annotations:
+{{ toYaml . | indent 8 }}
+{{- end }}
       labels:
         app: console
     spec:
+{{- with .Values.imagePullSecrets }}
       imagePullSecrets:
-        - name: registrycredentials
+{{ toYaml . | indent 8 }}
+{{- end }}
       containers:
         - name: console
           image: {{ .Values.images.console }}
+          startupProbe:
+            httpGet:
+              path: /healthz
+              port: 8181
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
           readinessProbe:
             httpGet:
-              path: /api/v1/health
-              port: 3000
-            periodSeconds: 12
-            timeoutSeconds: 12
+              path: /healthz
+              port: 8181
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8181
+            periodSeconds: 30
+            timeoutSeconds: 5
             failureThreshold: 3
           env:
-            - name: "CONSOLE_HEADLESS"
-              value: "{{ .Values.console.headless }}"
-            - name: "CONSOLE_LOG_LEVEL"
+            - name: "APP_COMMON_NAME"
+              value: "{{ required "console.commonName is required" .Values.console.commonName }}"
+            - name: "APP_ENCRYPTION_KEY"
+              valueFrom:
+                secretKeyRef:
+                  name: console
+                  key: encryptionKey
+            - name: "APP_DISABLE_CIRA"
+              value: "false"
+            - name: "LOG_LEVEL"
               value: "{{ .Values.console.logLevel }}"
-            - name: "CONSOLE_COMMON_NAME"
-              value: "{{ .Values.console.commonName }}"
-            - name: "CONSOLE_CONNECTION_STRING"
+            - name: "HTTP_HOST"
+              value: "0.0.0.0"
+            - name: "HTTP_PORT"
+              value: "8181"
+            - name: "HTTP_TLS_ENABLED"
+              value: "false"
+            - name: "HTTP_ALLOWED_ORIGINS"
+              value: "{{ include "installServersChart.gatewayUrl" . }}"
+            - name: "DB_PROVIDER"
+              value: "postgres"
+            - name: "DB_URL"
               valueFrom:
                 secretKeyRef:
                   name: console
                   key: connectionString
-            - name: "CONSOLE_VAULT_ADDRESS"
+            - name: "SECRETS_ADDR"
               value: "http://{{ .Release.Name }}-vault:8200"
-            - name: "CONSOLE_SECRETS_PATH"
-              value: 'kv/data/'
-            - name: "CONSOLE_PORT"
-              value: '4433'
-            - name: "CONSOLE_INSTANCE_NAME"
-              valueFrom:
-                fieldRef:
-                  fieldPath: status.podIP
-            - name: "CONSOLE_JWT_SECRET"
-              valueFrom:
-                secretKeyRef:
-                  name: device-mgmt-toolkit-admin-jwt
-                  key: secret
-            - name: "CONSOLE_JWT_ISSUER"
-              valueFrom:
-                secretKeyRef:
-                  name: device-mgmt-toolkit-admin-jwt
-                  key: key
-            - name: CONSOLE_WEB_ADMIN_USER
-              valueFrom:
-                secretKeyRef:
-                  name: consoleweb
-                  key: user
-            - name: CONSOLE_WEB_ADMIN_PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: consoleweb
-                  key: password
-            - name: CONSOLE_VAULT_TOKEN
+            - name: "SECRETS_PATH"
+              value: "kv/data/"
+            - name: "SECRETS_TOKEN"
               valueFrom:
                 secretKeyRef:
                   name: vault
                   key: vaultKey
+            - name: "CONSOLE_INSTANCE_NAME"
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: "AUTH_JWT_KEY"
+              valueFrom:
+                secretKeyRef:
+                  name: device-mgmt-toolkit-admin-jwt
+                  key: secret
+            - name: "AUTH_ISSUER"
+              valueFrom:
+                secretKeyRef:
+                  name: device-mgmt-toolkit-admin-jwt
+                  key: key
+            - name: "AUTH_ADMIN_USERNAME"
+              valueFrom:
+                secretKeyRef:
+                  name: mpsweb
+                  key: user
+            - name: "AUTH_ADMIN_PASSWORD"
+              valueFrom:
+                secretKeyRef:
+                  name: mpsweb
+                  key: password
+            - name: "NO_PROXY"
+              value: "localhost,127.0.0.1,{{ .Release.Name }}-vault"
           ports:
-            - containerPort: 3000
+            - containerPort: 8181
               name: webapi
             - containerPort: 4433
               name: cira

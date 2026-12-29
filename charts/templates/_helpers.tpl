@@ -61,3 +61,13 @@ Create the name of the service account to use
     {{ default "default" .Values.serviceAccount.name }}
 {{- end -}}
 {{- end -}}
+
+{{/* Public URL used by browser clients, without a trailing slash. */}}
+{{- define "installServersChart.gatewayUrl" -}}
+{{- if .Values.gateway.publicUrl -}}
+{{- trimSuffix "/" .Values.gateway.publicUrl -}}
+{{- else -}}
+{{- $commonName := required "gateway.publicUrl or console.commonName must be set when the WebUI is enabled" .Values.console.commonName -}}
+{{- printf "https://%s" $commonName | trimSuffix "/" -}}
+{{- end -}}
+{{- end -}}

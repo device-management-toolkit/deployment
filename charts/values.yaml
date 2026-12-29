@@ -1,7 +1,8 @@
-#/*********************************************************************
+# /*********************************************************************
 # Copyright (c) Intel Corporation 2020
 # SPDX-License-Identifier: Apache-2.0
-#**********************************************************************/
+# *********************************************************************/
+---
 # Base values for the Console chart.
 # Override per-flavor with values-cloud.yaml or values-onprem.yaml.
 
@@ -11,49 +12,65 @@ images:
   webui: "intel/device-mgmt-toolkit-web-ui:latest"
   mpsrouter: "intel/device-mgmt-toolkit-mps-router:latest"
 
+imagePullSecrets: []
+
+gateway:
+  publicUrl: ""
+
 console:
   enabled: true
   headless: false
-  commonName:
+  commonName: ""
   replicaCount: 1
   logLevel: "info"
+  service:
+    type: "ClusterIP"
+    annotations: {}
+  podAnnotations: {}
 
 rps:
   enabled: true
   replicaCount: 1
   logLevel: "info"
+  service:
+    type: "ClusterIP"
+    annotations: {}
+  podAnnotations: {}
 
 webui:
   enabled: false
   replicaCount: 1
+  service:
+    type: "ClusterIP"
+    annotations: {}
+  podAnnotations: {}
 
 mpsrouter:
   enabled: false
   replicaCount: 1
+  service:
+    type: "ClusterIP"
+    annotations: {}
+  podAnnotations: {}
 
 vault:
   injector:
-    annotations:
-      kuma.io/sidecar-injection: disabled
+    annotations: {}
   server:
-    annotations:
-      kuma.io/sidecar-injection: disabled
+    annotations: {}
   ui:
-    annotations:
-      kuma.io/sidecar-injection: disabled
-    enabled: true
+    annotations: {}
+    enabled: false
     serviceType: "ClusterIP"
 
 kong:
   enabled: false
-  podAnnotations:
-    kuma.io/sidecar-injection: enabled
-    kuma.io/gateway: enabled
+  podAnnotations: {}
   env:
     UPSTREAM_KEEPALIVE_POOL_SIZE: 0
   proxy:
-    annotations:
-      service.beta.kubernetes.io/azure-dns-label-name: ""
+    type: "ClusterIP"
+    annotations: {}
     stream:
       - containerPort: 4433
         servicePort: 4433

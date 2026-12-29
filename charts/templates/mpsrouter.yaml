@@ -9,7 +9,13 @@ metadata:
   labels:
     app: mpsrouter
   name: mpsrouter
+  namespace: {{ .Release.Namespace }}
+{{- with .Values.mpsrouter.service.annotations }}
+  annotations:
+{{ toYaml . | indent 4 }}
+{{- end }}
 spec:
+  type: {{ .Values.mpsrouter.service.type }}
   ports:
   - port: 8003
     name: mpsrouter
@@ -22,7 +28,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: mpsrouter
-  namespace: default
+  namespace: {{ .Release.Namespace }}
 spec:
   replicas: {{ .Values.mpsrouter.replicaCount }}
   selector:
@@ -30,13 +36,17 @@ spec:
       app: mpsrouter
   template:
     metadata:
+{{- with .Values.mpsrouter.podAnnotations }}
       annotations:
-        kuma.io/direct-access-services: "mps_default_svc_3000"
+{{ toYaml . | indent 8 }}
+{{- end }}
       labels:
         app: mpsrouter
     spec:
+{{- with .Values.imagePullSecrets }}
       imagePullSecrets:
-        - name: registrycredentials
+{{ toYaml . | indent 8 }}
+{{- end }}
       containers:
         - name: mpsrouter
           securityContext:
@@ -44,11 +54,24 @@ spec:
             runAsNonRoot: true
             allowPrivilegeEscalation: false
           image:  {{ .Values.images.mpsrouter }}
+          startupProbe:
+            exec:
+              command: ["/app", "--health"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
           readinessProbe:
             exec:
-              command: ["/app","--health"]
-            initialDelaySeconds: 5
-            periodSeconds: 5
+              command: ["/app", "--health"]
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: 8003
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
           env:
             - name: "MPS_CONNECTION_STRING"
               valueFrom:
@@ -57,8 +80,10 @@ spec:
                   key: connectionString
             - name: "PORT"
               value: "8003"
+            - name: "MPS_HOST"
+              value: "console"
             - name: "MPS_PORT"
-              value: "3000"
+              value: "8181"
           ports:
             - containerPort: 8003
               name: mpsrouter

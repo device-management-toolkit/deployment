@@ -7,6 +7,7 @@ apiVersion: v1
 kind: ConfigMap
 metadata:
   name: nginx-config-file
+  namespace: {{ .Release.Namespace }}
   labels:
     app: nginx-conf 
 data:
@@ -37,7 +38,13 @@ metadata:
   labels:
     app: webui
   name: webui
+  namespace: {{ .Release.Namespace }}
+{{- with .Values.webui.service.annotations }}
+  annotations:
+{{ toYaml . | indent 4 }}
+{{- end }}
 spec:
+  type: {{ .Values.webui.service.type }}
   ports:
   - port: 80
     name: webui
@@ -50,6 +57,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: webui
+  namespace: {{ .Release.Namespace }}
 spec:
   replicas: {{ .Values.webui.replicaCount }}
   selector:
@@ -57,11 +65,17 @@ spec:
       app: webui
   template:
     metadata:
+{{- with .Values.webui.podAnnotations }}
+      annotations:
+{{ toYaml . | indent 8 }}
+{{- end }}
       labels:
         app: webui
     spec:
+{{- with .Values.imagePullSecrets }}
       imagePullSecrets:
-        - name: registrycredentials
+{{ toYaml . | indent 8 }}
+{{- end }}
       volumes:
       - name: nginx-conf
         configMap:
@@ -71,16 +85,43 @@ spec:
             path: nginx.conf
       containers:
       - name: webui
-        image: {{.Values.images.webui}}
+        image: {{ .Values.images.webui }}
+        startupProbe:
+          httpGet:
+            path: /
+            port: 80
+          periodSeconds: 5
+          timeoutSeconds: 3
+          failureThreshold: 12
+        readinessProbe:
+          httpGet:
+            path: /
+            port: 80
+          periodSeconds: 10
+          timeoutSeconds: 3
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /
+            port: 80
+          periodSeconds: 30
+          timeoutSeconds: 3
+          failureThreshold: 3
         volumeMounts:
           - name: nginx-conf
             mountPath: /etc/nginx/conf.d/default.conf
             subPath: nginx.conf
         env:
+          - name: "CONSOLE_SERVER_API"
+            value: "{{ include "installServersChart.gatewayUrl" . }}/mps"
           - name: "MPS_SERVER"
-            value: "https://{{.Values.console.commonName}}/mps"
+            value: "{{ include "installServersChart.gatewayUrl" . }}/mps"
           - name: "RPS_SERVER"
-            value: "https://{{.Values.console.commonName}}/rps"
+            value: "{{ include "installServersChart.gatewayUrl" . }}/rps"
+{{- if .Values.vault.ui.enabled }}
+          - name: "VAULT_SERVER"
+            value: "{{ include "installServersChart.gatewayUrl" . }}/vault"
+{{- end }}
         ports:
         - containerPort: 80
           name: ui

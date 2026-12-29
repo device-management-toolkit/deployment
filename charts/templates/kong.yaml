@@ -1,9 +1,32 @@
 {{- if .Values.kong.enabled }}
+{{- if .Values.vault.ui.enabled }}
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: vault-ui
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    konghq.com/strip-path: "true"
+    konghq.com/plugins: device-mgmt-cors
+spec:
+  ingressClassName: kong
+  rules:
+    - http:
+        paths:
+          - path: /vault
+            pathType: Prefix
+            backend:
+              service:
+                name: {{ include "vault.fullname" .Subcharts.vault }}-ui
+                port:
+                  number: 8200
+---
+{{- end }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: web-mps
-  namespace: default
+  namespace: {{ .Release.Namespace }}
   annotations:
     konghq.com/strip-path: "true"
     konghq.com/plugins: device-mgmt-cors
@@ -45,7 +68,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: web-mps-login
-  namespace: default
+  namespace: {{ .Release.Namespace }}
   annotations:
     konghq.com/strip-path: "true"
     konghq.com/plugins: device-mgmt-cors,api-login-rewrite
@@ -60,12 +83,13 @@ spec:
               service:
                 name: console
                 port:
-                  number: 3000
+                  number: 8181
 ---
 apiVersion: configuration.konghq.com/v1
 kind: KongPlugin
 metadata:
   name: api-login-rewrite
+  namespace: {{ .Release.Namespace }}
 config:
   replace:
     uri: "/api/v1/authorize"
@@ -75,7 +99,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: mps-redirection
-  namespace: default
+  namespace: {{ .Release.Namespace }}
   annotations:
     konghq.com/strip-path: "true"
     konghq.com/plugins: device-mgmt-cors,mps-redirection-rewrite
@@ -96,6 +120,7 @@ apiVersion: configuration.konghq.com/v1
 kind: KongPlugin
 metadata:
   name: mps-redirection-rewrite
+  namespace: {{ .Release.Namespace }}
 config:
   replace:
     uri: "/relay/$(uri_captures[1])"
@@ -105,7 +130,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: rps
-  namespace: default
+  namespace: {{ .Release.Namespace }}
   annotations:
     konghq.com/strip-path: "true"
     konghq.com/plugins: device-mgmt-toolkit-jwt, device-mgmt-cors,admin-acl
@@ -126,7 +151,7 @@ apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: mps
-  namespace: default
+  namespace: {{ .Release.Namespace }}
   annotations:
     konghq.com/strip-path: "true"
     konghq.com/plugins: device-mgmt-toolkit-jwt,device-mgmt-cors, admin-acl
@@ -147,6 +172,7 @@ apiVersion: configuration.konghq.com/v1beta1
 kind: TCPIngress
 metadata:
   name: cira-ingress
+  namespace: {{ .Release.Namespace }}
   annotations:
     kubernetes.io/ingress.class: kong
 spec:
@@ -160,6 +186,7 @@ apiVersion: configuration.konghq.com/v1
 kind: KongPlugin
 metadata:
   name: device-mgmt-toolkit-jwt
+  namespace: {{ .Release.Namespace }}
 plugin: jwt
 config: 
   claims_to_verify:
@@ -169,15 +196,17 @@ apiVersion: configuration.konghq.com/v1
 kind: KongPlugin
 metadata:
   name: device-mgmt-cors
+  namespace: {{ .Release.Namespace }}
 plugin: cors
 ---
 apiVersion: configuration.konghq.com/v1
 kind: KongConsumer
 metadata:
-  name: admin
+  name: {{ printf "%s-%s-admin" .Release.Namespace .Release.Name | trunc 63 | trimSuffix "-" }}
+  namespace: {{ .Release.Namespace }}
   annotations:
     kubernetes.io/ingress.class: kong
-username: admin
+username: {{ printf "%s/%s/admin" .Release.Namespace .Release.Name | quote }}
 credentials:
   - device-mgmt-toolkit-admin-jwt
   - device-mgmt-toolkit-admin-acl
@@ -186,6 +215,7 @@ apiVersion: configuration.konghq.com/v1
 kind: KongPlugin
 metadata:
   name: admin-acl
+  namespace: {{ .Release.Namespace }}
 plugin: acl
 config:
   allow: ["device-mgmt-toolkit-admin"]

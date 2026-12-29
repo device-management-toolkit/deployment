@@ -17,6 +17,6 @@ jobs:
       - name: Lint chart
         run: helm lint charts
       - name: Template (cloud)
-        run: helm template console charts -f charts/values-cloud.yaml > /dev/null
+        run: helm template console charts -f charts/values-cloud.yaml --set console.commonName=console.example.test --set gateway.publicUrl=https://console.example.test > /dev/null
       - name: Template (on-prem)
-        run: helm template console charts -f charts/values-onprem.yaml > /dev/null
+        run: helm template console charts -f charts/values-onprem.yaml --set console.commonName=console.example.test > /dev/null

@@ -9,7 +9,13 @@ metadata:
   labels:
     app: rps
   name: rps
+  namespace: {{ .Release.Namespace }}
+{{- with .Values.rps.service.annotations }}
+  annotations:
+{{ toYaml . | indent 4 }}
+{{- end }}
 spec:
+  type: {{ .Values.rps.service.type }}
   ports:
   - port: 8080
     name: websockets
@@ -26,7 +32,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: rps
-  namespace: default
+  namespace: {{ .Release.Namespace }}
 spec:
   replicas: {{ .Values.rps.replicaCount }}
   selector:
@@ -34,11 +40,17 @@ spec:
       app: rps
   template:
     metadata:
+{{- with .Values.rps.podAnnotations }}
+      annotations:
+{{ toYaml . | indent 8 }}
+{{- end }}
       labels:
         app: rps
     spec:
+{{- with .Values.imagePullSecrets }}
       imagePullSecrets:
-        - name: registrycredentials
+{{ toYaml . | indent 8 }}
+{{- end }}
       containers:
         - name: rps
           securityContext:
@@ -46,12 +58,26 @@ spec:
             runAsNonRoot: true
             allowPrivilegeEscalation: false
           image:  {{ .Values.images.rps }}
+          startupProbe:
+            httpGet:
+              path: /api/v1/admin/health
+              port: 8081
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
           readinessProbe:
             httpGet:
               path: /api/v1/admin/health
               port: 8081
-            initialDelaySeconds: 5
-            periodSeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          livenessProbe:
+            tcpSocket:
+              port: 8081
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
           env:
             - name: "RPS_LOG_LEVEL"
               value: "{{ .Values.rps.logLevel }}"
@@ -60,7 +86,9 @@ spec:
             - name: "RPS_SECRETS_PATH"
               value: 'kv/data/'
             - name: "RPS_MPS_SERVER"
-              value: "http://mps:3000"
+              value: "http://console:8181"
+            - name: "RPS_CONSOLE_MODE"
+              value: "true"
             - name: "RPS_CONNECTION_STRING"
               valueFrom:
                 secretKeyRef:

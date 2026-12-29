@@ -153,6 +153,40 @@ cluster without cloud load balancing, override both as `ClusterIP`:
 --set vault.ui.serviceType=ClusterIP
 ```
 
+#### Cloud-v3 Option 1
+
+Option 1 uses Console for local orchestration with RPC-Go. It runs two Console
+replicas and MPS-Router, enables WebUI and Kong, and does not deploy RPS. The
+PostgreSQL database remains externally supplied but reachable only inside the
+cluster.
+
+```bash
+kubectl create namespace dmt-option1
+kubectl -n dmt-option1 apply -f /path/to/completed-secrets.yaml
+
+helm install option1 ./charts \
+  --namespace dmt-option1 \
+  -f ./charts/values-option1.yaml \
+  --set console.commonName=console.example.test \
+  --set gateway.publicUrl=https://console.example.test \
+  --wait --timeout 5m
+```
+
+Each Console pod receives a distinct `CONSOLE_INSTANCE_NAME` from its pod IP.
+MPS-Router looks up that stored instance address by device GUID and uses it for
+device REST and relay requests. Verify the topology before connecting a device:
+
+```bash
+kubectl -n dmt-option1 get deployments,pods,services
+kubectl -n dmt-option1 get deployment console -o jsonpath='{.spec.replicas}'
+kubectl -n dmt-option1 get pods -l app=console -o jsonpath='{range .items[*]}{.metadata.name}{" "}{.status.podIP}{"\n"}{end}'
+kubectl -n dmt-option1 get deploy,pod,svc rps --ignore-not-found
+```
+
+The last command must return no RPS resources. Kong and Vault UI remain
+`ClusterIP` in the Option 1 overlay; use explicit Service type overrides or
+port-forwarding when cluster-local testing requires external access.
+
 #### On-premises overlay
 
 ```bash
@@ -181,6 +215,12 @@ helm template console ./charts \
   --namespace dmt-chart-test \
   -f ./charts/values-onprem.yaml \
   --set console.commonName=console.example.test
+
+helm template option1 ./charts \
+  --namespace dmt-option1 \
+  -f ./charts/values-option1.yaml \
+  --set console.commonName=console.example.test \
+  --set gateway.publicUrl=https://console.example.test
 ```
 
 The WebUI uses `gateway.publicUrl` when set and otherwise falls back to

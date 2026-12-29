@@ -117,7 +117,11 @@ spec:
           - name: "MPS_SERVER"
             value: "{{ include "installServersChart.gatewayUrl" . }}/mps"
           - name: "RPS_SERVER"
+{{- if .Values.rps.enabled }}
             value: "{{ include "installServersChart.gatewayUrl" . }}/rps"
+{{- else }}
+            value: "{{ include "installServersChart.gatewayUrl" . }}/mps"
+{{- end }}
 {{- if .Values.vault.ui.enabled }}
           - name: "VAULT_SERVER"
             value: "{{ include "installServersChart.gatewayUrl" . }}/vault"

@@ -1,0 +1,28 @@
+# /*********************************************************************
+# Copyright (c) Intel Corporation 2020
+# SPDX-License-Identifier: Apache-2.0
+# *********************************************************************/
+---
+# Cloud-v3 Option 1: Console + RPC-Go local orchestration, with no RPS.
+# Use the internal-only defaults for Kong and Vault UI unless an operator
+# explicitly selects another exposure type.
+
+console:
+  headless: true
+  replicaCount: 2
+
+rps:
+  enabled: false
+
+webui:
+  enabled: true
+
+mpsrouter:
+  enabled: true
+
+kong:
+  enabled: true
+
+vault:
+  ui:
+    enabled: false

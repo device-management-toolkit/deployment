@@ -33,10 +33,17 @@ Which Cloud-v3 deployment model runs is set by `DEPLOYMENT_MODE` in `.env`, read
 | `DEPLOYMENT_MODE` | Model | RPS |
 | --- | --- | --- |
 | `console` (default) | Console + RPC-Go only | not started |
-| `console-rps` | Console + RPS, secrets in the database | started |
-| `console-rps-vault` | Console + RPS, secrets in Vault | started |
+| `console-rps` | Console + RPS in console mode | started |
 
-RPS has Vault access in both `console-rps` and `console-rps-vault` — which one it actually stores secrets in is a `DEPLOYMENT_MODE` check in RPS's own code, not an infra-level difference.
+#### Adding RPS to Console
+
+`DEPLOYMENT_MODE=console-rps` starts the `rps` service next to Console, with `RPS_CONSOLE_MODE=true`. In this mode:
+
+- RPS reads and writes Console's PostgreSQL database (`consoledb`) and reads the encryption key Console keeps in Vault (same Vault address, token and secrets path as Console). It makes no call to MPS or to Console's API.
+- RPS waits for Console to report healthy before it starts, so Console's migrations have created the schema.
+- The admin REST API of RPS is off. RPS serves only its websocket endpoints (`/activate`, `/deactivate`, `/maintenance` through Kong) and a health route. Profiles, CIRA configs, domains and wireless configs are managed in Console.
+- Proxy configs and 802.1x identities are not available through RPS in this mode.
+- Console's CIRA must stay enabled (`APP_DISABLE_CIRA: "false"`, as this compose file sets it). RPS signs the TLS certificates it gives devices with Console's root certificate, and Console creates that certificate only when CIRA is enabled.
 
 **Linux / macOS / WSL**:
 

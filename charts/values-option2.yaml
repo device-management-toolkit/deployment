@@ -1,0 +1,29 @@
+# /*********************************************************************
+# Copyright (c) Intel Corporation 2020
+# SPDX-License-Identifier: Apache-2.0
+# *********************************************************************/
+---
+# Cloud-v3 Option 2: Console + RPS provisioning orchestration.
+# Use internal-only defaults unless an operator explicitly selects another
+# exposure type.
+
+console:
+  headless: true
+  replicaCount: 2
+
+rps:
+  enabled: true
+  replicaCount: 1
+
+webui:
+  enabled: true
+
+mpsrouter:
+  enabled: true
+
+kong:
+  enabled: true
+
+vault:
+  ui:
+    enabled: false

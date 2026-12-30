@@ -66,6 +66,12 @@ vault:
 kong:
   enabled: false
   podAnnotations: {}
+  ingressController:
+    customEnv:
+      CONTROLLER_WATCH_NAMESPACE:
+        valueFrom:
+          fieldRef:
+            fieldPath: metadata.namespace
   env:
     UPSTREAM_KEEPALIVE_POOL_SIZE: 0
   proxy:

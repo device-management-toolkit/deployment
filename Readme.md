@@ -187,6 +187,45 @@ The last command must return no RPS resources. Kong and Vault UI remain
 `ClusterIP` in the Option 1 overlay; use explicit Service type overrides or
 port-forwarding when cluster-local testing requires external access.
 
+#### Cloud-v3 Option 2
+
+Option 2 keeps the Console, MPS-Router, WebUI, Kong, and Vault topology and adds
+RPS as the provisioning orchestrator. RPS runs in Console mode against the same
+PostgreSQL database and calls Console at `http://console:8181`.
+
+```bash
+kubectl create namespace dmt-option2
+kubectl -n dmt-option2 apply -f /path/to/completed-secrets.yaml
+
+helm install option2 ./charts \
+  --namespace dmt-option2 \
+  -f ./charts/values-option2.yaml \
+  --set console.commonName=console.example.test \
+  --set gateway.publicUrl=https://console.example.test \
+  --wait --timeout 5m
+```
+
+Use the same `consoledb` for the Console, RPS, and MPS-Router connection
+strings. Verify RPS and the routing surfaces with:
+
+```bash
+kubectl -n dmt-option2 get deployments,pods,services
+kubectl -n dmt-option2 get deployment rps
+kubectl -n dmt-option2 get ingress
+```
+
+The rendered Ingress resources must include `/activate`, `/deactivate`,
+`/maintenance`, `/rps`, `/mps`, and the CIRA `TCPIngress`. Port-forward Kong and
+RPS for checks when the cluster has no LoadBalancer implementation:
+
+```bash
+kubectl -n dmt-option2 port-forward service/option2-kong-proxy 29444:443
+kubectl -n dmt-option2 port-forward service/rps 28081:8081
+curl --noproxy '*' http://127.0.0.1:28081/api/v1/admin/health
+```
+
+Kong, Vault UI, and the application Services remain `ClusterIP` by default.
+
 #### On-premises overlay
 
 ```bash
@@ -219,6 +258,12 @@ helm template console ./charts \
 helm template option1 ./charts \
   --namespace dmt-option1 \
   -f ./charts/values-option1.yaml \
+  --set console.commonName=console.example.test \
+  --set gateway.publicUrl=https://console.example.test
+
+helm template option2 ./charts \
+  --namespace dmt-option2 \
+  -f ./charts/values-option2.yaml \
   --set console.commonName=console.example.test \
   --set gateway.publicUrl=https://console.example.test
 ```
